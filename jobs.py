@@ -3,44 +3,22 @@ from typing import Any
 import yaml
 from dataclasses import dataclass
 from typing import Callable, Any, Dict, Tuple
+import pandas
+from validation import validate_csv, validate_directory, validate_file, validate_non_empty_str
+from exception import JobValidationException
 
 
-# Constants
-CSV_FILE_EXTENSION: str = ".csv"
+# ---- Data Structures ----
+@dataclass
+class Job:
+    # Instance Fields:
+    name: str | None
+    data: pandas.DataFrame
+    output: Path
+    template: Path
+    prefix: str | None
+    group: str | None
 
-Parameter = Tuple[type, Any]
-
-Validator = Callable[[Any, str], Any]
-
-SchemaEntry = Tuple[type,str, Validator]
-
-class JobValidationException(Exception):
-    
-    def __init__(self, *args):
-        super().__init__(*args)
-
-
-def validate_non_empty_str(string, label) -> str:
-    # Remove any leading and trailing whitespace from the string.
-    s = str(string).strip()
-    if not string:
-        raise JobValidationException(f"'{label}' must be a non-empty string")
-    return string
-
-def validate_directory(path: Path, label):
-    if not path.is_dir():
-        raise JobValidationException(f"'{label}' must be an existing directory: {path}")
-    return path
-
-def validate_file(path: Path, label):
-    if not path.is_file():
-        raise JobValidationException(f"'{label}' must be an existing file: {path}")
-    return path
-
-def validate_csv(path: Path, label):
-    if not (path.is_file() and path.suffix.lower() == CSV_FILE_EXTENSION):
-        raise JobValidationException(f"'{label}' must be an valid csv file: {path}")
-    return path
 
 JOB_SCHEMA: Dict[str, SchemaEntry] = {
     "name": (str,"name", validate_non_empty_str),
@@ -49,19 +27,20 @@ JOB_SCHEMA: Dict[str, SchemaEntry] = {
     "template": (Path,"template", validate_file),
 }
 
+
+# ---- Types ----
+Parameter = Tuple[type, Any]
+Validator = Callable[[Any, str], Any]
+SchemaEntry = Tuple[type,str, Validator]
+
+
+# ---- Functions ----
 def safe_cast(value: Any, value_type: type, default=None) -> type | None:
     try:
         return value_type(value)
     
     except (ValueError, TypeError) as exception:
         return None
-        
-@dataclass
-class Job:
-    name: str
-    output: Path
-    data: Path
-    template: Path
 
 
 def get_raw_job(configuration: dict):

@@ -19,8 +19,7 @@ application: typer.Typer = typer.Typer()
 
 
 # ========== Methods ========== 
-def process_merge(template: Path, dataset: Path, output: Path, group: Optional[str], prefix: Optional[str]) -> None:
-    
+def process_merge(template: Path, dataset: Path, output: Path, group: str | None, prefix: str | None) -> None:
     # Step 1: Validate all inputs up front.
     if not os.path.isdir(output):
         raise Exception(f"Output location is not a directory: {output}")
@@ -45,6 +44,7 @@ def process_merge(template: Path, dataset: Path, output: Path, group: Optional[s
         merge.generate_documents(dataframe, template, output, grouping_column=group, prefix=prefix)
         
     except Exception as exception:
+        typer.secho(f"Error loading dataset: {exception}", fg=typer.colors.RED, err=True)
         raise typer.Exit(code=1)
 
 
@@ -62,30 +62,38 @@ def mailmerge(
         process_merge(Path(template_path), Path(data_path), Path(output_directory), group_by, prefix)
         
     except Exception as exception:
-        typer.secho(exception, fg=typer.colors.RED, err=True)
+        typer.secho(f"Error instigating document merge: {exception}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1)
         
-    typer.echo("Mail merge exit success")
+    typer.secho(f"Document merge complete. Files are available at the directory: {output_directory}",fg=typer.colors.GREEN)
 
 
 
 
 @application.command()
 def run_jobs(yaml_file: str = typer.Argument(..., help="Path to the YAML filr (.yaml)")):
-    try:
-        # Load the yaml into a dictionary.
-        resources: list[Any] = get_raw_yaml_jobs(Path(yaml_file))
     
-        # Load the yaml jobs.
-        for resource in resources:
+    resources: list[Any] = []
+    
+    # Step 1: Gather the yaml jobs into a list of dictonaries.
+    try:
+        resources = get_raw_yaml_jobs(Path(yaml_file))
+    
+    except Exception as exception:
+        typer.secho(f"Error instigating document merge: {exception}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1)
+    
+    # Step 2: Process each of the yaml jobs.
+    for resource in resources:
+        try:
             raw_job = get_raw_job(resource)
             process_merge(raw_job["template"], raw_job["data"],raw_job["output"], "SCHOOL", "")
-            typer.echo(f"Successfully finished procesing {raw_job["name"]}")
-        
-        
-        # Go through each job.
-    except Exception as exception:
-        typer.echo(f"Error: {exception}")
+            typer.secho(f"Document merge complete. Files are available at the directory: {raw_job["output"]}",fg=typer.colors.GREEN)
 
+            # Go through each job.
+        except Exception as exception:
+            typer.secho(f"Error instigating document merge: {exception}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(code=1)
 
 
 @application.command()
