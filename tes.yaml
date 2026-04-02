@@ -1,0 +1,8 @@
+jobs:
+  - name: test statements
+    output: C:\Users\Thomas.Jacobs\OneDrive - Vertas Group Limited\Documents\New folder
+    data: C:\Users\Thomas.Jacobs\OneDrive - Vertas Group Limited\Documents\Salary Data Jinja Template.csv
+    template: C:\Users\Thomas.Jacobs\OneDrive - Vertas Group Limited\Documents\Jinja Support Staff - SAF.docx
+
+default:
+  template: template/path/test.docx
